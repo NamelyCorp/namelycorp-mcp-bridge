@@ -1,0 +1,177 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# MCP HTTP Bridge - Docker Compose Configuration
+# ═══════════════════════════════════════════════════════════════════════════
+#
+# SECURITY NOTE:
+# This configuration binds the service to localhost (127.0.0.1) only.
+# The service is NOT accessible from external networks, only from:
+#   - The Docker host machine
+#   - Other containers on the same Docker network
+#
+# CAPABILITIES EXPLAINED:
+#   NET_RAW:   Required for raw socket operations (ping, traceroute, some nmap modes)
+#   NET_ADMIN: Required for advanced network configuration and scanning
+#
+# If you don't need these capabilities:
+#   1. Comment out the cap_add section
+#   2. Some tools (ping, nmap) may have reduced functionality
+#   3. Most tools (dns_lookup, http_get, etc.) will still work
+#
+# ═══════════════════════════════════════════════════════════════════════════
+
+services:
+  mcp-bridge:
+    # Service name (used for container naming and networking)
+    container_name: mcp-http-bridge
+    
+    # Build configuration
+    build:
+      context: .
+      dockerfile: Dockerfile
+    
+    # Alternative: Use pre-built image
+    # image: namelycorp/mcp-http-bridge:1.0.0
+    
+    # Restart policy
+    # unless-stopped: Restart automatically unless explicitly stopped
+    restart: unless-stopped
+    
+    # Enable TTY and stdin for interactive debugging
+    tty: true
+    stdin_open: true
+    
+    # Port mapping
+    # Format: HOST:CONTAINER
+    # 127.0.0.1:3333:3333 = Bind to localhost only, not accessible externally
+    # 0.0.0.0:3333:3333 = Bind to all interfaces, accessible from network (UNSAFE)
+    ports:
+      - "127.0.0.1:3333:3333"
+    
+    # Network capabilities
+    # IMPORTANT: These capabilities allow privileged network operations
+    # Remove this section if you don't need ping, traceroute, or advanced nmap scans
+    cap_add:
+      - NET_RAW      # Raw socket access (required for ping, ICMP)
+      - NET_ADMIN    # Network administration (required for some nmap modes)
+    
+    # Volume mounts
+    # CRITICAL: Do NOT mount ./bridge.js or ./package.json as volumes
+    # The code is baked into the Docker image during build
+    # Only mount:
+    #   1. Optional child MCP server directory
+    #   2. Results/output directory
+    volumes:
+      # Optional: Mount a directory for child MCP server
+      # Uncomment if using MCP_CMD to spawn a child process
+      # - ./mcp-shell-server:/home/mcpusr/mcp-shell-server
+      
+      # Optional: Mount a directory for storing results
+      # - ./results:/home/mcpusr/results
+      
+      # NEVER mount the application code here - it breaks the container build
+      # ❌ - ./bridge.js:/app/bridge.js
+      # ❌ - ./package.json:/app/package.json
+    
+    # Environment variables
+    # CRITICAL: Use .env file for sensitive values
+    # Never commit secrets to docker-compose.yml
+    environment:
+      # Server binding (0.0.0.0 inside container, mapped to 127.0.0.1 on host)
+      - HOST=0.0.0.0
+      - PORT=3333
+      
+      # Authentication mode (required, optional, off)
+      - MCP_AUTH_MODE=required
+      
+      # API Key (REQUIRED when MCP_AUTH_MODE=required)
+      # DO NOT hardcode here - use .env file instead
+      # - MCP_API_KEY=${MCP_API_KEY}
+      
+      # CORS origins (comma-separated, empty = disabled)
+      # - MCP_CORS_ORIGINS=${MCP_CORS_ORIGINS:-}
+      
+      # Exec tool configuration
+      # - MCP_ENABLE_EXEC=${MCP_ENABLE_EXEC:-false}
+      # - MCP_EXEC_WHITELIST=${MCP_EXEC_WHITELIST:-}
+      
+      # Optional: Child MCP server configuration
+      # - MCP_CWD=/home/mcpusr/mcp-shell-server
+      # - MCP_CMD=${MCP_CMD:-}
+      # - MCP_ARGS=${MCP_ARGS:-}
+    
+    # Use .env file for configuration
+    # Create .env from .env.example:
+    #   cp .env.example .env
+    #   # Edit .env with your configuration
+    env_file:
+      - .env
+    
+    # Health check
+    # Verifies the container is healthy and responding
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:3333/health || exit 1"]
+      interval: 10s      # Check every 10 seconds
+      timeout: 3s        # Timeout after 3 seconds
+      retries: 10        # Retry 10 times before marking unhealthy
+      start_period: 15s  # Grace period on container start
+    
+    # Network configuration
+    # Default bridge network is sufficient for most use cases
+    # networks:
+    #   - mcp-network
+
+# Optional: Custom network for isolation
+# networks:
+#   mcp-network:
+#     driver: bridge
+
+# ═══════════════════════════════════════════════════════════════════════════
+# USAGE INSTRUCTIONS
+# ═══════════════════════════════════════════════════════════════════════════
+#
+# 1. Create .env file:
+#    cp .env.example .env
+#    # Edit .env with your configuration
+#    # Especially set MCP_API_KEY to a strong random value
+#
+# 2. Generate API key:
+#    openssl rand -base64 32
+#    # Add to .env: MCP_API_KEY=<generated-key>
+#
+# 3. Build and start:
+#    docker-compose up -d
+#
+# 4. View logs:
+#    docker-compose logs -f
+#
+# 5. Check health:
+#    curl http://127.0.0.1:3333/health
+#
+# 6. List available tools:
+#    curl http://127.0.0.1:3333/tools
+#
+# 7. Test with authentication:
+#    curl -H "X-API-Key: your-key" http://127.0.0.1:3333/health
+#
+# 8. Stop service:
+#    docker-compose down
+#
+# ═══════════════════════════════════════════════════════════════════════════
+# REMOVING NETWORK CAPABILITIES (if not needed)
+# ═══════════════════════════════════════════════════════════════════════════
+#
+# If you don't need ping, traceroute, or advanced nmap scans:
+#
+# 1. Comment out or remove the cap_add section:
+#    # cap_add:
+#    #   - NET_RAW
+#    #   - NET_ADMIN
+#
+# 2. Most tools will still work:
+#    ✅ dns_lookup, http_get, http_headers, tcp_connect, ssl_cert_info
+#    ✅ whois_lookup, tcp_banner
+#    ⚠️  ping_host (will fail without NET_RAW)
+#    ⚠️  traceroute_host (will fail without NET_RAW)
+#    ⚠️  nmap_scan (limited functionality without NET_RAW/NET_ADMIN)
+#
+# ═══════════════════════════════════════════════════════════════════════════

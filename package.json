@@ -1,0 +1,60 @@
+{
+  "name": "@namelycorp/mcp-http-bridge",
+  "version": "1.0.0",
+  "description": "Localhost-first HTTP/JSON-RPC bridge for exposing MCP-compatible tools to AI agents and automation platforms",
+  "main": "bridge.js",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node bridge.js",
+    "dev": "NODE_ENV=development node bridge.js",
+    "lint": "node -c bridge.js",
+    "test": "echo 'Run: curl http://127.0.0.1:3333/health' && exit 0",
+    "docker:build": "docker build -t mcp-http-bridge .",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "docker:logs": "docker-compose logs -f"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "ai-agent",
+    "automation",
+    "n8n",
+    "jsonrpc",
+    "http-bridge",
+    "localhost",
+    "security-tools",
+    "network-tools"
+  ],
+  "author": "NamelyCorp",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/namelycorp/mcp-http-bridge.git"
+  },
+  "bugs": {
+    "url": "https://github.com/namelycorp/mcp-http-bridge/issues"
+  },
+  "homepage": "https://github.com/namelycorp/mcp-http-bridge#readme",
+  "dependencies": {
+    "body-parser": "^1.20.3",
+    "compression": "^1.8.1",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "express-rate-limit": "^8.1.0",
+    "helmet": "^8.1.0",
+    "morgan": "^1.10.1"
+  },
+  "devDependencies": {},
+  "files": [
+    "bridge.js",
+    "start.sh",
+    "README.md",
+    "LICENSE",
+    "SECURITY.md",
+    "CHANGELOG.md"
+  ]
+}

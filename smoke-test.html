@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NamelyCorp MCP Bridge – Smoke Test</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background:#0b1020; color:#e5e7eb; padding:24px; max-width:900px; margin:auto; }
+    h1 { color:#38bdf8; margin:0 0 8px; }
+    .card { border:1px solid #23314b; background:#070b16; border-radius:12px; padding:16px; margin:16px 0; }
+    label { display:block; margin-top:8px; font-size:14px; color:#cbd5e1; }
+    input, button, pre {
+      width:100%; box-sizing:border-box; padding:10px; margin-top:6px;
+      border:1px solid #23314b; border-radius:10px; background:#020617; color:#e5e7eb;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+    button { cursor:pointer; background:#0369a1; font-family: system-ui, sans-serif; }
+    button:hover { background:#0284c7; }
+    .row { display:flex; gap:12px; }
+    .row > button { width:50%; }
+    pre { white-space:pre-wrap; max-height:420px; overflow:auto; }
+    .muted { color:#94a3b8; font-size:14px; }
+  </style>
+</head>
+<body>
+  <h1>NamelyCorp MCP Bridge – Smoke Test</h1>
+  <p class="muted">Local-only verification UI. It checks <code>/health</code> and authenticated <code>/tools</code>.</p>
+
+  <div class="card">
+    <label>Bridge Base URL</label>
+    <input id="base" value="http://127.0.0.1:3333" />
+
+    <label>API Key</label>
+    <input id="key" type="password" placeholder="Paste MCP_API_KEY here" />
+
+    <div class="row">
+      <button onclick="health()">Check Health</button>
+      <button onclick="tools()">List Tools</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <label>Output</label>
+    <pre id="output">Awaiting action…</pre>
+  </div>
+
+<script>
+function out(data) {
+  const el = document.getElementById("output");
+  el.textContent = (typeof data === "string") ? data : JSON.stringify(data, null, 2);
+}
+
+async function health() {
+  const base = document.getElementById("base").value.trim();
+  const res = await fetch(base + "/health");
+  out(await res.text());
+}
+
+async function tools() {
+  const base = document.getElementById("base").value.trim();
+  const key  = document.getElementById("key").value;
+  const res = await fetch(base + "/tools", {
+    headers: { "Authorization": "Bearer " + key }
+  });
+  try {
+    out(await res.json());
+  } catch {
+    out(await res.text());
+  }
+}
+</script>
+</body>
+</html>
